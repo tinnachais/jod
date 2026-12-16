@@ -1,0 +1,15 @@
+:root {
+  --jod-primary: #007FC3;
+  --jod-accent: #5AE3CF;
+  --jod-accent-on-light: #007E80;
+  --jod-primary-action: #07557D;
+  --jod-background: #FFFFFF;
+  --jod-text: #12344B;
+  --jod-on-primary: #FFFFFF;
+  --jod-on-accent: #12344B;
+  --jod-available: #16834B;
+  --jod-limited: #A65D00;
+  --jod-full: #B42318;
+  --jod-unknown: #667085;
+  --jod-font: Inter, "Noto Sans Thai", system-ui, sans-serif;
+}

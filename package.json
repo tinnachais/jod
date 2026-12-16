@@ -1,0 +1,19 @@
+{
+  "name": "jod",
+  "private": true,
+  "packageManager": "pnpm@10.0.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "api:dev": "pnpm --filter @jod/api dev",
+    "api:test": "pnpm --filter @jod/api test",
+    "check": "pnpm -r --if-present typecheck && pnpm -r --if-present lint && pnpm -r --if-present test"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "@swc/core",
+      "esbuild"
+    ]
+  }
+}
