@@ -9,6 +9,7 @@ import { seed } from '../../scripts/seed';
 
 export const TEST_DB = process.env.TEST_DATABASE_URL ?? 'postgres://jod:jod@localhost:5432/jod_test';
 export const DEV_SECRET = 'test-only-secret-0123456789';
+export const DEV_AUTH_SECRET = 'test-only-auth-secret-0123456789';
 
 export class FakeClock extends Clock {
   t = new Date('2026-12-16T03:00:00Z'); // 10:00 Bangkok, Wednesday
@@ -24,6 +25,7 @@ export async function setup() {
   if (!/jod_test|_test\b/.test(TEST_DB)) throw new Error('Integration tests only run against a *_test database');
   process.env.DATABASE_URL = TEST_DB;
   process.env.JOD_DEV_CONNECT_SECRET = DEV_SECRET;
+  process.env.DEV_AUTH_SECRET = DEV_AUTH_SECRET;
   await migrate(TEST_DB, () => undefined);
   const clock = new FakeClock();
   const mappings = await seed(TEST_DB, clock.now());

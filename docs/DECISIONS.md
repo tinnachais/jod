@@ -17,6 +17,13 @@ Status as of the Phase 1A foundation. "Open" items need a product/infra owner be
 | D9 | Cursor is an opaque offset over a deterministic order | revisit with keyset pagination when read models exist |
 | D10 | Malformed / oversized Connect bodies are rejected by the body parser (400/413) before signature check | no processing happens; documented in tests |
 | D11 | Mobile uses Draft brand colours (Forest/Lime) and plain-text "จอด"; no logo/app icon shipped in-app | brand still being refined |
+| D12 | Auth: Bearer JWT verified against OIDC JWKS (`OIDC_ISSUER/AUDIENCE/JWKS_URL`); a dev HS256 issuer `jod-dev` (`DEV_AUTH_SECRET`) for local/CI, refused when `NODE_ENV=production`. Users auto-provisioned from `identities(issuer, subject)` | real IdP pending O3 |
+| D13 | RBAC resolved server-side from `org_members`/`member_sites` per request; platform roles count only in a `platform` org; pending/suspended orgs grant nothing; out-of-scope resources return 404 (not 403) | avoids leaking site/integration existence |
+| D14 | Site edits are versioned: one open draft/submitted version per site; `baseVersion` optimistic concurrency (409 `VERSION_CONFLICT`); approval applies the projection in one transaction, deactivating (not deleting) removed zones/entrances and end-dating rate plans | migration `0002_operator_workflow.sql`; outbox `site.published` + audit_log |
+| D15 | Four-eyes: moderators cannot approve their own submission or claim; only orgs verified via an approved claim can be published; rejects need a reason | OPS-01 / ADM-02 |
+| D16 | Integrations are created disabled with `credential_ref='pending'`; only platform ops enable them (credential ref `vault:`/`env:` + reason) and mark a stream authoritative; `credential_ref` is never returned by the API | |
+| D17 | Endpoints added beyond `openapi.yaml`: `GET /operator/sites/{id}/draft`, `POST /operator/sites/{id}/withdraw`, `GET /operator/claims`, `GET /admin/site-versions/{id}`, `GET /admin/integrations` | contract file to be updated with them |
+| D18 | Operator portal is Thai-only, keeps the token in `sessionStorage`; pins are typed/pasted coordinates (no map picker yet); media upload, team management, reports moderation and `Idempotency-Key` are not built yet | next operator iteration |
 
 ## Open — need an owner
 

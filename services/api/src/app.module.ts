@@ -11,10 +11,20 @@ import { DiscoveryController } from './discovery/discovery.controller';
 import { DiscoveryService } from './discovery/discovery.service';
 import { SiteRepository } from './discovery/site.repository';
 import { HealthController } from './health/health.controller';
+import { AuthGuard } from './auth/auth.guard';
+import { TokenVerifier } from './auth/token-verifier';
+import { OnboardingService } from './operator/onboarding.service';
+import { AdminController, OperatorController } from './operator/operator.controller';
+import { OperatorSitesService } from './operator/operator-sites.service';
 
 @Module({
-  controllers: [HealthController, DiscoveryController, ConnectController],
-  providers: [Db, Clock, SiteRepository, DiscoveryService, IngestService, SecretResolver, { provide: APP_FILTER, useClass: ErrorFilter }],
+  controllers: [HealthController, DiscoveryController, ConnectController, OperatorController, AdminController],
+  providers: [Db, Clock, SiteRepository, DiscoveryService, IngestService, SecretResolver,
+    TokenVerifier,
+    AuthGuard,
+    OperatorSitesService,
+    OnboardingService,
+    { provide: APP_FILTER, useClass: ErrorFilter }],
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {

@@ -1,0 +1,49 @@
+'use client';
+
+import { useRouter } from 'next/navigation';
+import { useState } from 'react';
+import { setSession } from '@/lib/api';
+
+const USERS = [
+  { sub: 'dev-owner', label: 'เจ้าของลาน (ผู้ให้บริการตัวอย่าง)', note: 'แก้ไขได้ทุกลานในองค์กร' },
+  { sub: 'dev-site-manager', label: 'ผู้จัดการลาน B', note: 'แก้ได้เฉพาะลาน B' },
+  { sub: 'dev-integrator', label: 'ผู้เชื่อมระบบ', note: 'ดูลาน A และจัดการการเชื่อมข้อมูล' },
+  { sub: 'dev-other-owner', label: 'เจ้าของอีกองค์กร', note: 'ต้องไม่เห็นข้อมูลขององค์กรแรก' },
+  { sub: 'dev-moderator', label: 'ผู้ตรวจข้อมูล JOD', note: 'อนุมัติ/ตีกลับลานจอดและคำขอ' },
+  { sub: 'dev-ops', label: 'ฝ่ายปฏิบัติการ JOD', note: 'เปิดการเชื่อมข้อมูลและกำหนดแหล่งหลัก' },
+];
+
+export default function LoginPage() {
+  const router = useRouter();
+  const [err, setErr] = useState<string | null>(null);
+
+  async function signIn(sub: string, label: string) {
+    setErr(null);
+    const res = await fetch('/api/dev-login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ subject: sub }) });
+    if (!res.ok) {
+      setErr('ยังไม่ได้เปิดการเข้าสู่ระบบสำหรับนักพัฒนา (ตั้งค่า DEV_AUTH_SECRET)');
+      return;
+    }
+    const { token } = await res.json();
+    setSession({ token, label });
+    router.push(sub === 'dev-moderator' || sub === 'dev-ops' ? '/admin/review' : '/sites');
+  }
+
+  return (
+    <div className="login">
+      <div className="row" style={{ gap: 10, marginBottom: 8 }}>
+        <span style={{ fontSize: 30, fontWeight: 800, color: 'var(--forest)' }}>จอด</span>
+        <span className="chip grey">สำหรับเจ้าของลานจอด</span>
+      </div>
+      <h1 style={{ fontSize: 22 }}>เข้าสู่ระบบ (โหมดพัฒนา)</h1>
+      <p className="sub">เลือกผู้ใช้ตัวอย่างเพื่อทดลอง · ระบบเข้าสู่ระบบจริงจะเชื่อมกับผู้ให้บริการยืนยันตัวตนภายหลัง</p>
+      {err && <div className="banner red">{err}</div>}
+      {USERS.map((u) => (
+        <button key={u.sub} className="list-item" style={{ width: '100%', textAlign: 'left', cursor: 'pointer', font: 'inherit' }} onClick={() => signIn(u.sub, u.label)}>
+          <strong>{u.label}</strong>
+          <div className="muted small">{u.note}</div>
+        </button>
+      ))}
+    </div>
+  );
+}
