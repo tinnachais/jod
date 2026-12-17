@@ -1,0 +1,10 @@
+**/node_modules
+**/.next
+**/dist
+.git
+apps/mobile
+brand
+docs
+deploy/.env
+**/.env
+**/.env.local

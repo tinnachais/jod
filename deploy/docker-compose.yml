@@ -1,0 +1,45 @@
+# jod.guru demo stack: synthetic data, dev sign-in enabled (JOD_DEMO_MODE). Not for real operators or partners.
+# Secrets come from deploy/.env (not committed): JOD_DB_PASSWORD, DEV_AUTH_SECRET, JOD_DEV_CONNECT_SECRET.
+name: jod
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: jod
+      POSTGRES_PASSWORD: ${JOD_DB_PASSWORD:?}
+      POSTGRES_DB: jod
+    volumes: ["jod-db:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U jod"]
+      interval: 5s
+      retries: 20
+
+  api:
+    build: { context: .., dockerfile: deploy/Dockerfile }
+    image: jod-app:latest
+    restart: unless-stopped
+    working_dir: /app/services/api
+    command: ["node", "dist/main.js"]
+    environment:
+      DATABASE_URL: postgres://jod:${JOD_DB_PASSWORD}@db:5432/jod
+      PORT: "3000"
+      DEV_AUTH_SECRET: ${DEV_AUTH_SECRET:?}
+      JOD_DEV_CONNECT_SECRET: ${JOD_DEV_CONNECT_SECRET:?}
+      CORS_ORIGINS: https://jod.guru,https://www.jod.guru
+    ports: ["127.0.0.1:4410:3000"]
+    depends_on: { db: { condition: service_healthy } }
+
+  operator:
+    image: jod-app:latest
+    restart: unless-stopped
+    working_dir: /app/apps/operator
+    command: ["node_modules/.bin/next", "start", "-p", "3001"]
+    environment:
+      DEV_AUTH_SECRET: ${DEV_AUTH_SECRET:?}
+      JOD_DEMO_MODE: "yes"
+    ports: ["127.0.0.1:4411:3001"]
+    depends_on: [api]
+
+volumes:
+  jod-db: {}

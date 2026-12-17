@@ -17,3 +17,6 @@ apps/mobile/android/.gradle/
 apps/mobile/android/local.properties
 apps/mobile/ios/Flutter/Generated.xcconfig
 apps/mobile/ios/Flutter/flutter_export_environment.sh
+
+# deploy secrets (server only)
+deploy/.env
