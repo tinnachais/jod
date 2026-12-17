@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import PinMap from '@/components/PinMap';
 import { AMENITY, DIRECTION, SITE_TYPE, TRI, UNIT, VEHICLE, WEEKDAY, ZONE_KIND } from '@/lib/labels';
 import type { Draft, Entrance, Hours, Rate, Tri, Zone } from '@/lib/types';
 
@@ -12,6 +13,7 @@ export default function SiteEditor({ value, onChange, readOnly }: { value: Draft
   const d = value;
   const set = (patch: Partial<Draft>) => onChange({ ...d, ...patch });
   const fs = { disabled: readOnly };
+  const pins = d.entrances.map((e) => ({ point: e.point, label: e.nameTh }));
 
   return (
     <div>
@@ -49,6 +51,7 @@ export default function SiteEditor({ value, onChange, readOnly }: { value: Draft
               <Text label="เว็บไซต์ (https://)" value={d.contact.website ?? ''} onChange={(v) => set({ contact: { ...d.contact, website: v || undefined } })} />
             </div>
             <h2>ตำแหน่งหมุด</h2>
+            <PinMap site={d.point} entrances={pins} mode="site" readOnly={readOnly} onSite={(point) => set({ point })} />
             <PointInput value={d.point} onChange={(point) => set({ point })} />
             <h2>สิ่งอำนวยความสะดวก</h2>
             <TriGrid labels={AMENITY} value={d.amenities} onChange={(amenities) => set({ amenities })} />
@@ -58,10 +61,14 @@ export default function SiteEditor({ value, onChange, readOnly }: { value: Draft
         )}
 
         {tab === 'ทางเข้า' && (
+          <>
+          <PinMap site={d.point} entrances={pins} mode="entrances" readOnly={readOnly}
+            onEntrance={(i, point) => set({ entrances: d.entrances.map((e, j) => (j === i ? { ...e, point } : e)) })} />
           <ListEditor<Entrance>
             items={d.entrances}
             onChange={(entrances) => set({ entrances })}
-            add={() => ({ nameTh: '', point: { ...d.point }, direction: 'both' })}
+            // ~20 m south of the site pin so the new numbered pin doesn't hide it; drag it to the real gate.
+            add={() => ({ nameTh: '', point: { lat: Math.round((d.point.lat - 0.0002) * 1e6) / 1e6, lng: d.point.lng }, direction: 'both' })}
             addLabel="เพิ่มทางเข้า"
             hint="ระบุตำแหน่งประตูจริง แอปจะนำทางไปที่จุดนี้ ไม่ใช่กลางอาคาร ทางเข้าต้องอยู่ห่างจากหมุดไม่เกิน 1.5 กม."
             render={(e, up) => (
@@ -84,6 +91,7 @@ export default function SiteEditor({ value, onChange, readOnly }: { value: Draft
               </>
             )}
           />
+          </>
         )}
 
         {tab === 'โซน' && (

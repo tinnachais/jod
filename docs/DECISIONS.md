@@ -23,7 +23,7 @@ Status as of the Phase 1A foundation. "Open" items need a product/infra owner be
 | D15 | Four-eyes: moderators cannot approve their own submission or claim; only orgs verified via an approved claim can be published; rejects need a reason | OPS-01 / ADM-02 |
 | D16 | Integrations are created disabled with `credential_ref='pending'`; only platform ops enable them (credential ref `vault:`/`env:` + reason) and mark a stream authoritative; `credential_ref` is never returned by the API | |
 | D17 | Endpoints added beyond `openapi.yaml`: `GET /operator/sites/{id}/draft`, `POST /operator/sites/{id}/withdraw`, `GET /operator/claims`, `GET /admin/site-versions/{id}`, `GET /admin/integrations` | contract file to be updated with them |
-| D18 | Operator portal is Thai-only, keeps the token in `sessionStorage`; pins are typed/pasted coordinates (no map picker yet); media upload, team management, reports moderation and `Idempotency-Key` are not built yet | next operator iteration |
+| D18 | Operator portal is Thai-only, keeps the token in `sessionStorage`; pins are placed on a Leaflet map (click/drag site pin, drag entrance pins) or typed/pasted; tiles via `NEXT_PUBLIC_MAP_TILE_URL` (OSM public tiles for dev only, see O2), no address search until a geocoder is chosen; media upload, team management, reports moderation and `Idempotency-Key` are not built yet | next operator iteration |
 
 ## Open — need an owner
 
