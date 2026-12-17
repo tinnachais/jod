@@ -1,6 +1,6 @@
 # jod.guru demo deployment
 
-Synthetic data with dev sign-in turned on (`JOD_DEMO_MODE=yes`). **Not for real operators or partners**: anyone can sign in as any seeded dev user, including `dev-admin`.
+Synthetic data with dev sign-in turned on (`JOD_DEMO_MODE=yes`). **Not for real operators or partners**: anyone can sign in as any seeded dev user, including `dev-admin`. The whole portal is therefore behind an HTTP Basic gate (`JOD_PORTAL_BASIC_AUTH`, user `jod`, see `apps/operator/proxy.ts`); the API under `/v1` stays public for the mobile app.
 
 Server: `pss-hostatom-003` (Windows Server 2022, Docker Desktop with Linux containers, IIS/Plesk). The code lives in `C:\jod`.
 
@@ -12,7 +12,7 @@ Server: `pss-hostatom-003` (Windows Server 2022, Docker Desktop with Linux conta
 | Synthetic feed | container `jod-feed-1`, posts availability every 30 s (keeps counts live) |
 | IIS rewrite | `deploy/web.config` copied to `C:\Inetpub\vhosts\jod.guru\httpdocs\web.config` |
 
-`C:\jod\deploy\.env` (server only) holds `JOD_DB_PASSWORD`, `DEV_AUTH_SECRET` and `JOD_DEV_CONNECT_SECRET`.
+`C:\jod\deploy\.env` (server only) holds `JOD_DB_PASSWORD`, `DEV_AUTH_SECRET`, `JOD_DEV_CONNECT_SECRET` and `JOD_PORTAL_BASIC_AUTH` (`user:password`).
 
 Redeploy (after copying the source to `C:\jod`):
 

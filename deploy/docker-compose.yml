@@ -1,5 +1,5 @@
 # jod.guru demo stack: synthetic data, dev sign-in enabled (JOD_DEMO_MODE). Not for real operators or partners.
-# Secrets come from deploy/.env (not committed): JOD_DB_PASSWORD, DEV_AUTH_SECRET, JOD_DEV_CONNECT_SECRET.
+# Secrets come from deploy/.env (not committed): JOD_DB_PASSWORD, DEV_AUTH_SECRET, JOD_DEV_CONNECT_SECRET, JOD_PORTAL_BASIC_AUTH.
 name: jod
 services:
   db:
@@ -38,6 +38,8 @@ services:
     environment:
       DEV_AUTH_SECRET: ${DEV_AUTH_SECRET:?}
       JOD_DEMO_MODE: "yes"
+      # "user:password" HTTP Basic gate for the whole portal (apps/operator/proxy.ts) while dev sign-in is on.
+      JOD_PORTAL_BASIC_AUTH: ${JOD_PORTAL_BASIC_AUTH:?}
     ports: ["127.0.0.1:4411:3001"]
     depends_on: [api]
 
