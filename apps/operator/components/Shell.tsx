@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { createContext, useContext, useEffect, useState } from 'react';
-import { api, getSession, Me, setSession } from '@/lib/api';
+import { api, BASE, getSession, Me, setSession } from '@/lib/api';
 import { PENDING_INVITE, ROLE } from '@/lib/labels';
 
 const MeContext = createContext<Me | null>(null);
@@ -62,9 +62,11 @@ export default function Shell({ children }: { children: React.ReactNode }) {
               className="btn small secondary"
               style={{ marginTop: 10 }}
               onClick={() => {
+                const provider = getSession()?.provider;
                 setSession(null);
                 sessionStorage.removeItem(PENDING_INVITE); // the next person on this tab must not inherit an invite
-                router.replace('/login');
+                if (provider === 'pssid') location.assign(`${BASE}/api/auth/logout`); // ends the PSS ID session too
+                else router.replace('/login');
               }}
             >
               ออกจากระบบ

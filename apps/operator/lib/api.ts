@@ -9,6 +9,8 @@ const KEY = 'jod.operator.session';
 export interface Session {
   token: string;
   label: string;
+  /** Set when signed in through an external provider (PSS ID): logout also ends that session. */
+  provider?: 'pssid';
 }
 
 export function getSession(): Session | null {

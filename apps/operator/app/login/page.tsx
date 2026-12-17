@@ -1,9 +1,12 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { BASE, setSession } from '@/lib/api';
 import { PENDING_INVITE } from '@/lib/labels';
+
+/** "pssid" on jod.guru (deploy/): real sign-in through PSS ID. Unset locally: the seeded dev users below. */
+const PSSID = process.env.NEXT_PUBLIC_SIGNIN === 'pssid';
 
 const USERS = [
   { sub: 'dev-owner', label: 'เจ้าของลาน (ผู้ให้บริการตัวอย่าง)', note: 'แก้ไขได้ทุกลานในองค์กร' },
@@ -15,11 +18,32 @@ const USERS = [
   { sub: 'dev-newcomer', label: 'ผู้ใช้ใหม่', note: 'ยังไม่มีสิทธิ์ ใช้ทดลองรับลิงก์เชิญเข้าทีม' },
 ];
 
+const SIGNIN_ERROR: Record<string, string> = {
+  access_denied: 'ยกเลิกการเข้าสู่ระบบแล้ว',
+  expired: 'การเข้าสู่ระบบหมดเวลา กรุณาลองใหม่',
+  state_mismatch: 'การเข้าสู่ระบบไม่ถูกต้อง กรุณาลองใหม่',
+  provider_unavailable: 'ติดต่อ PSS ID ไม่ได้ในขณะนี้ กรุณาลองใหม่ภายหลัง',
+};
+
 export default function LoginPage() {
   const router = useRouter();
   const [err, setErr] = useState<string | null>(null);
 
-  async function signIn(sub: string, label: string) {
+  // Return from PSS ID: the callback route puts the verified ID token in the fragment. Store it, then clear the URL.
+  useEffect(() => {
+    if (!location.hash) return;
+    const h = new URLSearchParams(location.hash.slice(1));
+    history.replaceState(null, '', location.pathname + location.search);
+    const token = h.get('id_token');
+    if (token) {
+      setSession({ token, label: h.get('name') ?? 'ผู้ใช้ PSS ID', provider: 'pssid' });
+      router.replace(sessionStorage.getItem(PENDING_INVITE) ? '/invite' : '/sites');
+    } else if (h.get('error')) {
+      setErr(SIGNIN_ERROR[h.get('error')!] ?? 'เข้าสู่ระบบไม่สำเร็จ กรุณาลองใหม่');
+    }
+  }, [router]);
+
+  async function devSignIn(sub: string, label: string) {
     setErr(null);
     const res = await fetch(`${BASE}/api/dev-login`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ subject: sub }) });
     if (!res.ok) {
@@ -38,15 +62,28 @@ export default function LoginPage() {
         <span style={{ fontSize: 30, fontWeight: 800, color: 'var(--forest)' }}>จอด</span>
         <span className="chip grey">สำหรับเจ้าของลานจอด</span>
       </div>
-      <h1 style={{ fontSize: 22 }}>เข้าสู่ระบบ (โหมดพัฒนา)</h1>
-      <p className="sub">เลือกผู้ใช้ตัวอย่างเพื่อทดลอง · ระบบเข้าสู่ระบบจริงจะเชื่อมกับผู้ให้บริการยืนยันตัวตนภายหลัง</p>
       {err && <div className="banner red">{err}</div>}
-      {USERS.map((u) => (
-        <button key={u.sub} className="list-item" style={{ width: '100%', textAlign: 'left', cursor: 'pointer', font: 'inherit' }} onClick={() => signIn(u.sub, u.label)}>
-          <strong>{u.label}</strong>
-          <div className="muted small">{u.note}</div>
-        </button>
-      ))}
+      {PSSID ? (
+        <>
+          <h1 style={{ fontSize: 22 }}>เข้าสู่ระบบ</h1>
+          <p className="sub">ใช้บัญชี PSS ID ของคุณ · ผู้ใช้ใหม่จะยังไม่มีสิทธิ์จนกว่าจะได้รับเชิญเข้าทีมหรือยืนยันองค์กร</p>
+          {/* A full navigation (not fetch): the route redirects to PSS ID. */}
+          <a className="btn" href={`${BASE}/api/auth/start`} style={{ width: '100%', justifyContent: 'center' }}>
+            เข้าสู่ระบบด้วย PSS ID
+          </a>
+        </>
+      ) : (
+        <>
+          <h1 style={{ fontSize: 22 }}>เข้าสู่ระบบ (โหมดพัฒนา)</h1>
+          <p className="sub">เลือกผู้ใช้ตัวอย่างเพื่อทดลอง</p>
+          {USERS.map((u) => (
+            <button key={u.sub} className="list-item" style={{ width: '100%', textAlign: 'left', cursor: 'pointer', font: 'inherit' }} onClick={() => devSignIn(u.sub, u.label)}>
+              <strong>{u.label}</strong>
+              <div className="muted small">{u.note}</div>
+            </button>
+          ))}
+        </>
+      )}
     </div>
   );
 }

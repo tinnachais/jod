@@ -27,6 +27,10 @@ services:
       DEV_AUTH_SECRET: ${DEV_AUTH_SECRET:?}
       JOD_DEV_CONNECT_SECRET: ${JOD_DEV_CONNECT_SECRET:?}
       CORS_ORIGINS: https://jod.guru,https://www.jod.guru
+      # Operator sign-in through PSS ID: the portal sends PSS ID's ID token (audience = its client id).
+      OIDC_ISSUER: https://id.pssgroup.app/oidc
+      OIDC_AUDIENCE: jod-operator
+      OIDC_JWKS_URL: https://id.pssgroup.app/oidc/jwks
     ports: ["127.0.0.1:4410:3000"]
     depends_on: { db: { condition: service_healthy } }
 
@@ -39,6 +43,11 @@ services:
       # `next start` re-reads next.config.ts, so the build-time basePath must be set at runtime too.
       NEXT_PUBLIC_BASE_PATH: /operator
       NEXT_PUBLIC_JOD_API: https://jod.guru/v1
+      NEXT_PUBLIC_SIGNIN: pssid
+      # PSS ID client (deploy/pssid-register-jod-operator.cjs); the code exchange runs in this container.
+      OIDC_ISSUER: https://id.pssgroup.app/oidc
+      OIDC_CLIENT_ID: jod-operator
+      JOD_PUBLIC_URL: https://jod.guru
       DEV_AUTH_SECRET: ${DEV_AUTH_SECRET:?}
       JOD_DEMO_MODE: "yes"
       # "user:password" HTTP Basic gate for the whole portal (apps/operator/proxy.ts) while dev sign-in is on.
