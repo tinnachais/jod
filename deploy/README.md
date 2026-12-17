@@ -9,6 +9,7 @@ Server: `pss-hostatom-003` (Windows Server 2022, Docker Desktop with Linux conta
 | PostGIS | container `jod-db-1`, volume `jod_jod-db` (not published to the host) |
 | API | container `jod-api-1` → `127.0.0.1:4410` → `https://jod.guru/v1/*` |
 | Operator portal | container `jod-operator-1` → `127.0.0.1:4411` → `https://jod.guru/` |
+| Synthetic feed | container `jod-feed-1`, posts availability every 30 s (keeps counts live) |
 | IIS rewrite | `deploy/web.config` copied to `C:\Inetpub\vhosts\jod.guru\httpdocs\web.config` |
 
 `C:\jod\deploy\.env` (server only) holds `JOD_DB_PASSWORD`, `DEV_AUTH_SECRET` and `JOD_DEV_CONNECT_SECRET`.

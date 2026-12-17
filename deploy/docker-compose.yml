@@ -41,5 +41,19 @@ services:
     ports: ["127.0.0.1:4411:3001"]
     depends_on: [api]
 
+  # Synthetic partner feed: posts signed availability events every 30 s so the seeded sites stay live.
+  # Shares the API container's network so it can target localhost (the script refuses any other host).
+  feed:
+    image: jod-app:latest
+    restart: unless-stopped
+    working_dir: /app/services/api
+    command: ["node", "-r", "@swc-node/register", "scripts/simulate-feed.ts"]
+    network_mode: "service:api"
+    environment:
+      JOD_API: http://localhost:3000
+      JOD_DEV_CONNECT_SECRET: ${JOD_DEV_CONNECT_SECRET:?}
+    logging: { driver: json-file, options: { max-size: "5m", max-file: "2" } }
+    depends_on: [api]
+
 volumes:
   jod-db: {}
