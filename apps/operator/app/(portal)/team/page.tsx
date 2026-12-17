@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { useMe } from '@/components/Shell';
-import { api, ApiError } from '@/lib/api';
+import { api, ApiError, BASE } from '@/lib/api';
 import { ROLE } from '@/lib/labels';
 import type { SiteRow } from '@/lib/types';
 
@@ -126,7 +126,7 @@ export default function TeamPage() {
               try {
                 const r = await api<{ token: string }>(`/operator/orgs/${team.org.id}/invitations`, { method: 'POST', body: b });
                 // Token in the URL fragment: browsers never send it to a server or put it in access logs.
-                setLink(`${location.origin}/invite#${r.token}`);
+                setLink(`${location.origin}${BASE}/invite#${r.token}`);
                 setMsg(null);
                 await load();
                 return true;

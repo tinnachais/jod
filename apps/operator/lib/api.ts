@@ -1,6 +1,8 @@
 'use client';
 import { errorTh } from './labels';
 
+/** Sub-path the portal is served under ('' locally). next/link and the router add it; raw URLs must. */
+export const BASE = process.env.NEXT_PUBLIC_BASE_PATH ?? '';
 export const API = process.env.NEXT_PUBLIC_JOD_API ?? 'http://localhost:3000/v1';
 const KEY = 'jod.operator.session';
 
@@ -46,7 +48,7 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
   const json = text ? JSON.parse(text) : {};
   if (res.status === 401) {
     setSession(null);
-    if (typeof window !== 'undefined' && !location.pathname.startsWith('/login')) location.href = '/login';
+    if (typeof window !== 'undefined' && !location.pathname.startsWith(`${BASE}/login`)) location.href = `${BASE}/login`;
   }
   if (!res.ok) throw new ApiError(res.status, json.code ?? 'ERROR', errorTh(json.code, json.message ?? res.statusText), json.details);
   return json as T;

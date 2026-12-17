@@ -6,7 +6,12 @@ const tileUrl = process.env.NEXT_PUBLIC_MAP_TILE_URL || 'https://tile.openstreet
 const tileHost = new URL(tileUrl.replace(/\{[a-z]+\}/g, '0')).host;
 const tileOrigin = `https://${tileUrl.includes('{s}.') ? tileHost.replace(/^0\./, '*.') : tileHost}`;
 
+// Served under a sub-path on jod.guru (deploy/: NEXT_PUBLIC_BASE_PATH=/operator); unset locally.
+// Set it for both `next build` and `next start`: start re-reads this file, and a mismatch 404s every page.
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH || undefined;
+
 const config: NextConfig = {
+  basePath,
   poweredByHeader: false,
   async headers() {
     return [

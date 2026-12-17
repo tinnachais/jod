@@ -36,11 +36,30 @@ services:
     working_dir: /app/apps/operator
     command: ["node_modules/.bin/next", "start", "-p", "3001"]
     environment:
+      # `next start` re-reads next.config.ts, so the build-time basePath must be set at runtime too.
+      NEXT_PUBLIC_BASE_PATH: /operator
+      NEXT_PUBLIC_JOD_API: https://jod.guru/v1
       DEV_AUTH_SECRET: ${DEV_AUTH_SECRET:?}
       JOD_DEMO_MODE: "yes"
       # "user:password" HTTP Basic gate for the whole portal (apps/operator/proxy.ts) while dev sign-in is on.
       JOD_PORTAL_BASIC_AUTH: ${JOD_PORTAL_BASIC_AUTH:?}
     ports: ["127.0.0.1:4411:3001"]
+    depends_on: [api]
+
+  # Public discovery website (apps/web) at https://jod.guru/. Server-side rendering calls the API on the Docker network.
+  web:
+    image: jod-app:latest
+    restart: unless-stopped
+    working_dir: /app/apps/web
+    command: ["node_modules/.bin/next", "start", "-p", "3002"]
+    environment:
+      JOD_API_INTERNAL: http://api:3000/v1
+      # Same values as the Dockerfile build (next.config.ts and server code read them at runtime too).
+      NEXT_PUBLIC_JOD_API: https://jod.guru/v1
+      NEXT_PUBLIC_SITE_URL: https://jod.guru
+      NEXT_PUBLIC_OPERATOR_URL: /operator
+      NEXT_PUBLIC_JOD_DEMO: "yes"
+    ports: ["127.0.0.1:4412:3002"]
     depends_on: [api]
 
   # Synthetic partner feed: posts signed availability events every 30 s so the seeded sites stay live.

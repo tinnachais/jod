@@ -54,6 +54,49 @@ importers:
         specifier: ^8.40.0
         version: 8.76.0(eslint@9.39.5)(typescript@5.9.3)
 
+  apps/web:
+    dependencies:
+      leaflet:
+        specifier: ^1.9
+        version: 1.9.4
+      next:
+        specifier: ^16.0.0
+        version: 16.5.2(@babel/core@7.29.20)(@types/node@22.20.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      react:
+        specifier: ^19.2.0
+        version: 19.3.1
+      react-dom:
+        specifier: ^19.2.0
+        version: 19.3.1(react@19.3.1)
+    devDependencies:
+      '@eslint/js':
+        specifier: ^9.0.0
+        version: 9.39.5
+      '@types/leaflet':
+        specifier: ^1.9.23
+        version: 1.9.23
+      '@types/node':
+        specifier: ^22.0.0
+        version: 22.20.8
+      '@types/react':
+        specifier: ^19.0.0
+        version: 19.3.4
+      '@types/react-dom':
+        specifier: ^19.0.0
+        version: 19.3.0(@types/react@19.3.4)
+      eslint:
+        specifier: ^9.30.0
+        version: 9.39.5
+      eslint-plugin-react-hooks:
+        specifier: ^7.0.0
+        version: 7.1.1(eslint@9.39.5)
+      typescript:
+        specifier: ~5.9.3
+        version: 5.9.3
+      typescript-eslint:
+        specifier: ^8.40.0
+        version: 8.76.0(eslint@9.39.5)(typescript@5.9.3)
+
   services/api:
     dependencies:
       '@nestjs/common':

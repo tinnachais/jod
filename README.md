@@ -6,6 +6,7 @@ Parking discovery & availability aggregator (jod.guru). Product, data model and 
 | Path | What |
 |---|---|
 | `services/api` | NestJS API — public discovery (`/v1/map`, `/v1/sites`, `/v1/sites/{id}`, `/v1/sites/{id}/availability`), JOD Connect signed ingest (`/v1/connect/events/availability`), operator & moderation (`/v1/me`, `/v1/operator/*`, `/v1/admin/*`, Bearer JWT), health |
+| `apps/web` | Next.js public website (Thai), jod.guru: map + list search with live availability, shareable site pages (`/sites/{id}`), data & privacy page |
 | `apps/operator` | Next.js operator portal (Thai): car-park owners edit sites → submit → JOD moderators review a side-by-side diff → approve publishes; org claims; integrations & stream mappings; team invites & role/site assignment |
 | `apps/mobile` | Flutter app for iOS and Android |
 | `packages/contracts/openapi.yaml` | Target API contract (all phases) |

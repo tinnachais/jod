@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { setSession } from '@/lib/api';
+import { BASE, setSession } from '@/lib/api';
 import { PENDING_INVITE } from '@/lib/labels';
 
 const USERS = [
@@ -21,7 +21,7 @@ export default function LoginPage() {
 
   async function signIn(sub: string, label: string) {
     setErr(null);
-    const res = await fetch('/api/dev-login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ subject: sub }) });
+    const res = await fetch(`${BASE}/api/dev-login`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ subject: sub }) });
     if (!res.ok) {
       setErr('ยังไม่ได้เปิดการเข้าสู่ระบบสำหรับนักพัฒนา (ตั้งค่า DEV_AUTH_SECRET)');
       return;

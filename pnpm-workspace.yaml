@@ -1,4 +1,5 @@
 packages:
   - "services/*"
   - "apps/operator"
+  - "apps/web"
   - "packages/*"
