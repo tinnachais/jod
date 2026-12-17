@@ -2065,6 +2065,506 @@ paths:
               required:
               - externalStreamId
               - siteId
+  /operator/orgs/{orgId}/team:
+    get:
+      operationId: getTeam
+      tags:
+      - Operator
+      summary: Members, roles, assigned sites and open invitations (owner/org_admin)
+      description: 403 for members without org write; 404 for anyone outside the organization.
+      x-phase: 1
+      x-access: operator
+      x-added: 'implementation (docs/DECISIONS.md D19)'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  org: {type: object, properties: {id: {type: string, format: uuid}, name: {type: string}}}
+                  canManagePrivileged: {type: boolean, description: Caller is an owner (may grant/change/revoke owner and org_admin)}
+                  assignableRoles: {type: array, items: {type: string}}
+                  members:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: {type: string, format: uuid}
+                        userId: {type: string, format: uuid}
+                        displayName: {type: string, nullable: true}
+                        role: {type: string}
+                        siteIds: {type: array, items: {type: string, format: uuid}}
+                        since: {type: string, format: date-time}
+                        isSelf: {type: boolean}
+                        canChange: {type: boolean}
+                  invitations:
+                    type: array
+                    description: Open invitations; tokens are never listed.
+                    items:
+                      type: object
+                      properties:
+                        id: {type: string, format: uuid}
+                        role: {type: string}
+                        siteIds: {type: array, items: {type: string, format: uuid}}
+                        label: {type: string, nullable: true}
+                        createdAt: {type: string, format: date-time}
+                        expiresAt: {type: string, format: date-time}
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Scope denied
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Domain validation failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate limited
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Temporarily unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: orgId
+        in: path
+        required: true
+        schema: *id011
+  /operator/orgs/{orgId}/invitations:
+    post:
+      operationId: createInvitation
+      tags:
+      - Operator
+      summary: Create a single-use invitation link (7 days)
+      description: Platform roles are refused with 403 ROLE_NOT_ALLOWED; owner/org_admin invitations need an owner.
+      x-phase: 1
+      x-access: operator
+      x-added: 'implementation (docs/DECISIONS.md D19)'
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id: {type: string, format: uuid}
+                  token: {type: string, description: Returned once; only its SHA-256 is stored. Share as /invite#<token>.}
+                  role: {type: string}
+                  siteIds: {type: array, items: {type: string, format: uuid}}
+                  expiresAt: {type: string, format: date-time}
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Scope denied
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict or duplicate identity with different payload
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Domain validation failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate limited
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Temporarily unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: orgId
+        in: path
+        required: true
+        schema: *id011
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                role: {type: string, enum: [owner, org_admin, site_manager, integration_engineer, analyst]}
+                siteIds: {type: array, items: {type: string, format: uuid}, description: Required (min 1) for site_manager; optional for integration_engineer; not allowed otherwise}
+                label: {type: string, maxLength: 120, description: Inviter's note; not written to the audit log}
+              required: [role]
+  /operator/orgs/{orgId}/invitations/{invitationId}/revoke:
+    post:
+      operationId: revokeInvitation
+      tags:
+      - Operator
+      summary: Revoke an open invitation
+      x-phase: 1
+      x-access: operator
+      x-added: 'implementation (docs/DECISIONS.md D19)'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id: {type: string, format: uuid}
+                  status: {type: string}
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Scope denied
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict or duplicate identity with different payload
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate limited
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Temporarily unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: orgId
+        in: path
+        required: true
+        schema: *id011
+      - name: invitationId
+        in: path
+        required: true
+        schema: *id011
+  /operator/orgs/{orgId}/members/{memberId}:
+    patch:
+      operationId: updateMember
+      tags:
+      - Operator
+      summary: Change role and/or assigned sites
+      description: Not on yourself (403 CANNOT_CHANGE_SELF); owner/org_admin rows and promotions need an owner; the last owner cannot be demoted (409 LAST_OWNER).
+      x-phase: 1
+      x-access: operator
+      x-added: 'implementation (docs/DECISIONS.md D19)'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id: {type: string, format: uuid}
+                  role: {type: string}
+                  siteIds: {type: array, items: {type: string, format: uuid}}
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Scope denied
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict or duplicate identity with different payload
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Domain validation failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate limited
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Temporarily unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: orgId
+        in: path
+        required: true
+        schema: *id011
+      - name: memberId
+        in: path
+        required: true
+        schema: *id011
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                role: {type: string, enum: [owner, org_admin, site_manager, integration_engineer, analyst]}
+                siteIds: {type: array, items: {type: string, format: uuid}}
+  /operator/orgs/{orgId}/members/{memberId}/revoke:
+    post:
+      operationId: revokeMember
+      tags:
+      - Operator
+      summary: Revoke a membership; effective on the next request
+      x-phase: 1
+      x-access: operator
+      x-added: 'implementation (docs/DECISIONS.md D19)'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id: {type: string, format: uuid}
+                  status: {type: string}
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Scope denied
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict or duplicate identity with different payload
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate limited
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Temporarily unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: orgId
+        in: path
+        required: true
+        schema: *id011
+      - name: memberId
+        in: path
+        required: true
+        schema: *id011
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason: {type: string, maxLength: 500}
+  /operator/invitations/preview:
+    post:
+      operationId: previewInvitation
+      tags:
+      - Operator
+      summary: What an invitation grants (token in body, never in a URL)
+      x-phase: 1
+      x-access: operator
+      x-added: 'implementation (docs/DECISIONS.md D19)'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  orgName: {type: string}
+                  role: {type: string}
+                  siteNames: {type: array, items: {type: string}}
+                  expiresAt: {type: string, format: date-time}
+                  status: {type: string, enum: [open, used, revoked, expired]}
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate limited
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Temporarily unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                token: {type: string}
+              required: [token]
+  /operator/invitations/accept:
+    post:
+      operationId: acceptInvitation
+      tags:
+      - Operator
+      summary: Accept an invitation as the signed-in user
+      description: 409 INVITATION_USED / INVITATION_REVOKED / INVITATION_EXPIRED / ALREADY_MEMBER / ORG_NOT_ACTIVE.
+      x-phase: 1
+      x-access: operator
+      x-added: 'implementation (docs/DECISIONS.md D19)'
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  orgId: {type: string, format: uuid}
+                  memberId: {type: string, format: uuid}
+                  role: {type: string}
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict or duplicate identity with different payload
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate limited
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Temporarily unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                token: {type: string}
+              required: [token]
   /operator/media/upload:
     post:
       operationId: uploadTicket

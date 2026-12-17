@@ -45,6 +45,18 @@ const ERROR_TH: Record<string, string> = {
   TOO_MANY_CLAIMS: 'มีคำขอยืนยันองค์กรค้างอยู่มากเกินไป',
   DUPLICATE_STREAM: 'สตรีมนี้ถูกผูกไว้แล้ว',
   AUTHORITY_CONFLICT: 'มีแหล่งข้อมูลหลักของเป้าหมายนี้อยู่แล้ว',
+  ROLE_NOT_ALLOWED: 'องค์กรมอบบทบาทนี้ไม่ได้',
+  CANNOT_CHANGE_SELF: 'แก้สิทธิ์ของตัวเองไม่ได้ ให้เจ้าของหรือผู้ดูแลคนอื่นทำ',
+  LAST_OWNER: 'องค์กรต้องมีเจ้าของอย่างน้อย 1 คน',
+  DUPLICATE_ROLE: 'คนนี้มีบทบาทนี้อยู่แล้ว',
+  INVALID_SITES: 'เลือกได้เฉพาะลานขององค์กรนี้',
+  TOO_MANY_INVITATIONS: 'มีคำเชิญค้างอยู่มากเกินไป ยกเลิกบางรายการก่อน',
+  INVITATION_CLOSED: 'คำเชิญนี้ถูกใช้หรือยกเลิกไปแล้ว',
+  INVITATION_USED: 'ลิงก์นี้ถูกใช้ไปแล้ว',
+  INVITATION_REVOKED: 'ผู้เชิญยกเลิกลิงก์นี้แล้ว',
+  INVITATION_EXPIRED: 'ลิงก์นี้หมดอายุแล้ว',
+  ALREADY_MEMBER: 'คุณมีบทบาทนี้ในองค์กรอยู่แล้ว',
+  ORG_NOT_ACTIVE: 'องค์กรนี้ยังไม่เปิดใช้งาน',
 };
 
 /** Thai text for an API error code; falls back to the API's (English) message. */
@@ -67,3 +79,6 @@ export function problemTh(p: string) {
   }
   return p;
 }
+
+/** sessionStorage key holding an invitation token between the invite link and sign-in (same tab only). */
+export const PENDING_INVITE = 'jod.pendingInvite';

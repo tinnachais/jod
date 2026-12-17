@@ -6,7 +6,7 @@ Parking discovery & availability aggregator (jod.guru). Product, data model and 
 | Path | What |
 |---|---|
 | `services/api` | NestJS API — public discovery (`/v1/map`, `/v1/sites`, `/v1/sites/{id}`, `/v1/sites/{id}/availability`), JOD Connect signed ingest (`/v1/connect/events/availability`), operator & moderation (`/v1/me`, `/v1/operator/*`, `/v1/admin/*`, Bearer JWT), health |
-| `apps/operator` | Next.js operator portal (Thai): car-park owners edit sites → submit → JOD moderators review a side-by-side diff → approve publishes; org claims; integrations & stream mappings |
+| `apps/operator` | Next.js operator portal (Thai): car-park owners edit sites → submit → JOD moderators review a side-by-side diff → approve publishes; org claims; integrations & stream mappings; team invites & role/site assignment |
 | `apps/mobile` | Flutter app for iOS and Android |
 | `packages/contracts/openapi.yaml` | Target API contract (all phases) |
 | `database/reference/schema.sql` | Reference schema; real migrations are in `services/api/migrations` |
@@ -43,6 +43,7 @@ Dev users (seeded, sign-in via the dev token route — disabled in production an
 | `dev-moderator` | platform moderator | review queue (sites & org claims) |
 | `dev-ops` | platform ops | enable integrations, set authoritative streams |
 | `dev-admin` | platform admin | everything + audit log |
+| `dev-newcomer` | none (created on first sign-in) | use it to accept a team invitation link from the owner's ทีมงาน page |
 
 Tests: `pnpm --filter @jod/api test` (unit), `pnpm --filter @jod/api test:integration` (needs `jod_test` PostGIS),
 `pnpm --filter @jod/operator build`, `cd apps/mobile && flutter test`. CI runs all of them (`.github/workflows/ci.yml`).

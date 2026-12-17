@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { createContext, useContext, useEffect, useState } from 'react';
 import { api, getSession, Me, setSession } from '@/lib/api';
-import { ROLE } from '@/lib/labels';
+import { PENDING_INVITE, ROLE } from '@/lib/labels';
 
 const MeContext = createContext<Me | null>(null);
 export const useMe = () => useContext(MeContext);
@@ -41,6 +41,8 @@ export default function Shell({ children }: { children: React.ReactNode }) {
               <div className="sect">ลานจอดของฉัน</div>
               {link('/sites', 'ลานจอด')}
               {link('/integrations', 'การเชื่อมข้อมูล')}
+              {me.memberships.some((m) => ['owner', 'org_admin'].includes(m.role) && m.orgKind === 'operator' && m.orgStatus === 'verified') &&
+                link('/team', 'ทีมงาน')}
             </>
           )}
           {link('/claim', 'ยืนยันองค์กร')}
@@ -61,6 +63,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
               style={{ marginTop: 10 }}
               onClick={() => {
                 setSession(null);
+                sessionStorage.removeItem(PENDING_INVITE); // the next person on this tab must not inherit an invite
                 router.replace('/login');
               }}
             >

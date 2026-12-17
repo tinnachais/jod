@@ -1,8 +1,9 @@
-import { Body, Controller, Get, Header, Param, Post, Put, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Header, HttpCode, Param, Patch, Post, Put, Query, UseGuards } from '@nestjs/common';
 import type { Principal } from '../auth/access';
 import { AuthGuard, CurrentPrincipal } from '../auth/auth.guard';
 import { OnboardingService } from './onboarding.service';
 import { OperatorSitesService } from './operator-sites.service';
+import { TeamService } from './team.service';
 
 /** Authenticated operator portal API (x-access: operator). Scope is always resolved server-side. */
 @Controller()
@@ -11,6 +12,7 @@ export class OperatorController {
   constructor(
     private readonly sites: OperatorSitesService,
     private readonly onboarding: OnboardingService,
+    private readonly team: TeamService,
   ) {}
 
   @Get('me')
@@ -76,6 +78,49 @@ export class OperatorController {
   @Post('operator/integrations/:integrationId/mappings')
   proposeMapping(@CurrentPrincipal() p: Principal, @Param('integrationId') id: string, @Body() body: unknown) {
     return this.onboarding.proposeMapping(p, id, body);
+  }
+
+  // ---------- Team (O08) ----------
+  @Get('operator/orgs/:orgId/team')
+  @Header('Cache-Control', 'no-store')
+  getTeam(@CurrentPrincipal() p: Principal, @Param('orgId') orgId: string) {
+    return this.team.team(p, orgId);
+  }
+
+  @Post('operator/orgs/:orgId/invitations')
+  @Header('Cache-Control', 'no-store')
+  invite(@CurrentPrincipal() p: Principal, @Param('orgId') orgId: string, @Body() body: unknown) {
+    return this.team.invite(p, orgId, body);
+  }
+
+  @Post('operator/orgs/:orgId/invitations/:invitationId/revoke')
+  @HttpCode(200)
+  revokeInvitation(@CurrentPrincipal() p: Principal, @Param('orgId') orgId: string, @Param('invitationId') id: string) {
+    return this.team.revokeInvitation(p, orgId, id);
+  }
+
+  @Patch('operator/orgs/:orgId/members/:memberId')
+  updateMember(@CurrentPrincipal() p: Principal, @Param('orgId') orgId: string, @Param('memberId') id: string, @Body() body: unknown) {
+    return this.team.updateMember(p, orgId, id, body);
+  }
+
+  @Post('operator/orgs/:orgId/members/:memberId/revoke')
+  @HttpCode(200)
+  revokeMember(@CurrentPrincipal() p: Principal, @Param('orgId') orgId: string, @Param('memberId') id: string, @Body() body: unknown) {
+    return this.team.revokeMember(p, orgId, id, body);
+  }
+
+  // The token travels in the body, never in a URL, so it stays out of access logs.
+  @Post('operator/invitations/preview')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  previewInvitation(@CurrentPrincipal() p: Principal, @Body() body: unknown) {
+    return this.team.previewInvitation(p, body);
+  }
+
+  @Post('operator/invitations/accept')
+  acceptInvitation(@CurrentPrincipal() p: Principal, @Body() body: unknown) {
+    return this.team.acceptInvitation(p, body);
   }
 }
 

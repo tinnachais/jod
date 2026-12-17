@@ -16,6 +16,7 @@ import { TokenVerifier } from './auth/token-verifier';
 import { OnboardingService } from './operator/onboarding.service';
 import { AdminController, OperatorController } from './operator/operator.controller';
 import { OperatorSitesService } from './operator/operator-sites.service';
+import { TeamService } from './operator/team.service';
 
 @Module({
   controllers: [HealthController, DiscoveryController, ConnectController, OperatorController, AdminController],
@@ -24,6 +25,7 @@ import { OperatorSitesService } from './operator/operator-sites.service';
     AuthGuard,
     OperatorSitesService,
     OnboardingService,
+    TeamService,
     { provide: APP_FILTER, useClass: ErrorFilter }],
 })
 export class AppModule implements NestModule {

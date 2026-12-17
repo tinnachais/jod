@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { setSession } from '@/lib/api';
+import { PENDING_INVITE } from '@/lib/labels';
 
 const USERS = [
   { sub: 'dev-owner', label: 'เจ้าของลาน (ผู้ให้บริการตัวอย่าง)', note: 'แก้ไขได้ทุกลานในองค์กร' },
@@ -11,6 +12,7 @@ const USERS = [
   { sub: 'dev-other-owner', label: 'เจ้าของอีกองค์กร', note: 'ต้องไม่เห็นข้อมูลขององค์กรแรก' },
   { sub: 'dev-moderator', label: 'ผู้ตรวจข้อมูล JOD', note: 'อนุมัติ/ตีกลับลานจอดและคำขอ' },
   { sub: 'dev-ops', label: 'ฝ่ายปฏิบัติการ JOD', note: 'เปิดการเชื่อมข้อมูลและกำหนดแหล่งหลัก' },
+  { sub: 'dev-newcomer', label: 'ผู้ใช้ใหม่', note: 'ยังไม่มีสิทธิ์ ใช้ทดลองรับลิงก์เชิญเข้าทีม' },
 ];
 
 export default function LoginPage() {
@@ -26,6 +28,7 @@ export default function LoginPage() {
     }
     const { token } = await res.json();
     setSession({ token, label });
+    if (sessionStorage.getItem(PENDING_INVITE)) return router.push('/invite');
     router.push(sub === 'dev-moderator' || sub === 'dev-ops' ? '/admin/review' : '/sites');
   }
 
