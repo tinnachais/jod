@@ -1341,6 +1341,54 @@ paths:
                 evidenceMediaId: *id011
               required:
               - orgId
+    get:
+      operationId: listMyClaims
+      tags:
+      - Operator
+      summary: My organization claims
+      x-phase: 1
+      x-access: operator
+      x-added: 'implementation (docs/DECISIONS.md D17)'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: {type: string, format: uuid}
+                        status: {type: string, enum: [pending, approved, rejected]}
+                        rejectionReason: {type: string, nullable: true}
+                        orgId: {type: string, format: uuid}
+                        orgName: {type: string}
+                        createdAt: {type: string, format: date-time}
+                        reviewedAt: {type: string, format: date-time, nullable: true}
+                  nextCursor: {type: string, nullable: true}
+
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate limited
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Temporarily unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /operator/sites:
     get:
       operationId: operatorSites
@@ -1490,6 +1538,74 @@ paths:
               - orgId
               - draft
   /operator/sites/{siteId}/draft:
+    get:
+      operationId: getDraft
+      tags:
+      - Operator
+      summary: Current editable draft (open version, last rejected version, or live projection)
+      x-phase: 1
+      x-access: operator
+      x-added: 'implementation (docs/DECISIONS.md D17)'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                description: Editable state of a site. `version` is the baseVersion to send with PUT.
+                properties:
+                  siteId: {type: string, format: uuid}
+                  version: {type: integer}
+                  state: {type: string, enum: [draft, submitted, rejected, published]}
+                  draft: {$ref: '#/components/schemas/Draft'}
+                  publicVersion: {type: integer}
+                  lifecycle: {type: string}
+                  canEdit: {type: boolean}
+                  lastRejection: {type: string, nullable: true, description: Moderator's reason when state is rejected}
+                required: [siteId, version, state, draft, publicVersion, canEdit]
+
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Scope denied
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate limited
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Temporarily unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: siteId
+        in: path
+        required: true
+        schema: *id011
     put:
       operationId: editDraft
       tags:
@@ -1646,6 +1762,70 @@ paths:
                   type: integer
               required:
               - version
+  /operator/sites/{siteId}/withdraw:
+    post:
+      operationId: withdrawSite
+      tags:
+      - Operator
+      summary: Withdraw a submitted version back to draft
+      x-phase: 1
+      x-access: operator
+      x-added: 'implementation (docs/DECISIONS.md D17)'
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IdResult'
+
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Scope denied
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict or duplicate identity with different payload
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate limited
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Temporarily unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: siteId
+        in: path
+        required: true
+        schema: *id011
   /operator/integrations:
     get:
       operationId: operatorIntegrations
@@ -2127,6 +2307,75 @@ paths:
         in: query
         required: false
         schema: *id001
+  /admin/site-versions/{versionId}:
+    get:
+      operationId: getSiteVersionForReview
+      tags:
+      - Admin
+      summary: Submitted version with live version and completeness problems (moderator)
+      x-phase: 1
+      x-access: moderator
+      x-added: 'implementation (docs/DECISIONS.md D17)'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id: {type: string, format: uuid}
+                  siteId: {type: string, format: uuid}
+                  version: {type: integer}
+                  state: {type: string}
+                  orgName: {type: string}
+                  orgVerified: {type: boolean, description: Approval requires a verified organization}
+                  draft: {$ref: '#/components/schemas/Draft'}
+                  live: {type: object, nullable: true, description: Live projection; null when never published, allOf: [{$ref: '#/components/schemas/Draft'}]}
+                  publicVersion: {type: integer}
+                  problems: {type: array, items: {type: string}, description: Completeness problems; approval is refused while non-empty}
+
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Scope denied
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate limited
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Temporarily unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: versionId
+        in: path
+        required: true
+        schema: *id011
   /admin/site-versions/{versionId}/decision:
     post:
       operationId: reviewSite
@@ -2483,6 +2732,75 @@ paths:
               required:
               - decision
               - reason
+  /admin/integrations:
+    get:
+      operationId: listAllIntegrations
+      tags:
+      - Admin
+      summary: Integrations of all operator organizations (platform ops)
+      x-phase: 1
+      x-access: platform_ops
+      x-added: 'implementation (docs/DECISIONS.md D17)'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      description: credential_ref is never returned; hasCredential only.
+                      properties:
+                        id: {type: string, format: uuid}
+                        orgId: {type: string, format: uuid}
+                        name: {type: string}
+                        kind: {type: string}
+                        enabled: {type: boolean}
+                        hasCredential: {type: boolean}
+                        lastReceivedAt: {type: string, format: date-time, nullable: true}
+                        eventsLastHour: {type: integer}
+                        mappings: {type: array, items: {type: object, additionalProperties: true}}
+                  nextCursor: {type: string, nullable: true}
+
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Scope denied
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate limited
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Temporarily unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: orgId
+        in: query
+        required: false
+        schema: *id011
   /admin/integrations/{integrationId}/enable:
     post:
       operationId: enableIntegration
