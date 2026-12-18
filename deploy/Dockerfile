@@ -11,5 +11,5 @@ ENV NEXT_PUBLIC_JOD_API=$NEXT_PUBLIC_JOD_API \
     NEXT_PUBLIC_SITE_URL=$NEXT_PUBLIC_SITE_URL
 RUN pnpm --filter @jod/api build
 # Portal under jod.guru/operator; the public site owns the root.
-RUN NEXT_PUBLIC_BASE_PATH=/operator NEXT_PUBLIC_SIGNIN=pssid pnpm --filter @jod/operator build
+RUN NEXT_PUBLIC_BASE_PATH=/operator NEXT_PUBLIC_SIGNIN=line pnpm --filter @jod/operator build
 RUN NEXT_PUBLIC_OPERATOR_URL=/operator NEXT_PUBLIC_JOD_DEMO=yes pnpm --filter @jod/web build

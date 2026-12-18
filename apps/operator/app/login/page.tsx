@@ -5,8 +5,8 @@ import { useEffect, useState } from 'react';
 import { BASE, setSession } from '@/lib/api';
 import { PENDING_INVITE } from '@/lib/labels';
 
-/** "pssid" on jod.guru (deploy/): real sign-in through PSS ID. Unset locally: the seeded dev users below. */
-const PSSID = process.env.NEXT_PUBLIC_SIGNIN === 'pssid';
+/** "line" on jod.guru (deploy/): sign in with LINE into a JOD account. Unset locally: the seeded dev users below. */
+const LINE = process.env.NEXT_PUBLIC_SIGNIN === 'line';
 
 const USERS = [
   { sub: 'dev-owner', label: 'เจ้าของลาน (ผู้ให้บริการตัวอย่าง)', note: 'แก้ไขได้ทุกลานในองค์กร' },
@@ -22,21 +22,23 @@ const SIGNIN_ERROR: Record<string, string> = {
   access_denied: 'ยกเลิกการเข้าสู่ระบบแล้ว',
   expired: 'การเข้าสู่ระบบหมดเวลา กรุณาลองใหม่',
   state_mismatch: 'การเข้าสู่ระบบไม่ถูกต้อง กรุณาลองใหม่',
-  provider_unavailable: 'ติดต่อ PSS ID ไม่ได้ในขณะนี้ กรุณาลองใหม่ภายหลัง',
+  provider_unavailable: 'ติดต่อระบบเข้าสู่ระบบไม่ได้ในขณะนี้ กรุณาลองใหม่ภายหลัง',
+  not_configured: 'ยังไม่ได้ตั้งค่าการเข้าสู่ระบบด้วย LINE (ผู้ดูแลระบบต้องใส่ LINE channel ก่อน)',
+  account_disabled: 'บัญชีนี้ถูกระงับการใช้งาน กรุณาติดต่อผู้ดูแล JOD',
 };
 
 export default function LoginPage() {
   const router = useRouter();
   const [err, setErr] = useState<string | null>(null);
 
-  // Return from PSS ID: the callback route puts the verified ID token in the fragment. Store it, then clear the URL.
+  // Return from LINE: the callback route puts the JOD session token in the fragment. Store it, then clear the URL.
   useEffect(() => {
     if (!location.hash) return;
     const h = new URLSearchParams(location.hash.slice(1));
     history.replaceState(null, '', location.pathname + location.search);
-    const token = h.get('id_token');
+    const token = h.get('token');
     if (token) {
-      setSession({ token, label: h.get('name') ?? 'ผู้ใช้ PSS ID', provider: 'pssid' });
+      setSession({ token, label: h.get('name') ?? 'ผู้ใช้ LINE' });
       router.replace(sessionStorage.getItem(PENDING_INVITE) ? '/invite' : '/sites');
     } else if (h.get('error')) {
       setErr(SIGNIN_ERROR[h.get('error')!] ?? 'เข้าสู่ระบบไม่สำเร็จ กรุณาลองใหม่');
@@ -63,13 +65,17 @@ export default function LoginPage() {
         <span className="chip grey">สำหรับเจ้าของลานจอด</span>
       </div>
       {err && <div className="banner red">{err}</div>}
-      {PSSID ? (
+      {LINE ? (
         <>
           <h1 style={{ fontSize: 22 }}>เข้าสู่ระบบ</h1>
-          <p className="sub">ใช้บัญชี PSS ID ของคุณ · ผู้ใช้ใหม่จะยังไม่มีสิทธิ์จนกว่าจะได้รับเชิญเข้าทีมหรือยืนยันองค์กร</p>
-          {/* A full navigation (not fetch): the route redirects to PSS ID. */}
-          <a className="btn" href={`${BASE}/api/auth/start`} style={{ width: '100%', justifyContent: 'center' }}>
-            เข้าสู่ระบบด้วย PSS ID
+          <p className="sub">ใช้บัญชี LINE ของคุณ · ผู้ใช้ใหม่จะยังไม่มีสิทธิ์จนกว่าจะได้รับเชิญเข้าทีมหรือยืนยันองค์กร</p>
+          {/* A full navigation (not fetch): the route redirects to LINE. */}
+          <a
+            className="btn"
+            href={`${BASE}/api/auth/start`}
+            style={{ width: '100%', justifyContent: 'center', background: '#06C755', borderColor: '#06C755', color: '#fff' }}
+          >
+            เข้าสู่ระบบด้วย LINE
           </a>
         </>
       ) : (

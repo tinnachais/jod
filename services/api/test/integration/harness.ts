@@ -1,5 +1,5 @@
 import 'reflect-metadata';
-import { Test } from '@nestjs/testing';
+import { Test, TestingModuleBuilder } from '@nestjs/testing';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { AppModule } from '../../src/app.module';
 import { configure } from '../../src/bootstrap';
@@ -21,7 +21,7 @@ export class FakeClock extends Clock {
   }
 }
 
-export async function setup() {
+export async function setup(override: (b: TestingModuleBuilder) => TestingModuleBuilder = (b) => b) {
   if (!/jod_test|_test\b/.test(TEST_DB)) throw new Error('Integration tests only run against a *_test database');
   process.env.DATABASE_URL = TEST_DB;
   process.env.JOD_DEV_CONNECT_SECRET = DEV_SECRET;
@@ -29,7 +29,7 @@ export async function setup() {
   await migrate(TEST_DB, () => undefined);
   const clock = new FakeClock();
   const mappings = await seed(TEST_DB, clock.now());
-  const mod = await Test.createTestingModule({ imports: [AppModule] }).overrideProvider(Clock).useValue(clock).compile();
+  const mod = await override(Test.createTestingModule({ imports: [AppModule] }).overrideProvider(Clock).useValue(clock)).compile();
   const app = mod.createNestApplication<NestExpressApplication>({ rawBody: true, logger: false });
   configure(app);
   await app.init();

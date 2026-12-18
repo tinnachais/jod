@@ -1,12 +1,13 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { BASE, STATE_COOKIE, discover, oidcConfig, verifyIdToken } from '@/lib/oidc-server';
+import { BASE, STATE_COOKIE, lineConfig } from '@/lib/line-server';
 
 /**
- * Provider redirect target. Checks state and issuer, exchanges the code (PKCE, no client secret), verifies the
- * ID token, then hands it to the login page in the URL fragment (never sent to a server; the page clears it).
+ * LINE's redirect target. Checks state, then lets the JOD API exchange the code (it holds the channel secret and
+ * verifies LINE's ID token). The JOD session token goes to the login page in the URL fragment (never sent to a
+ * server; the page stores it and clears the URL).
  */
 export async function GET(req: NextRequest) {
-  const cfg = oidcConfig();
+  const cfg = lineConfig();
   if (!cfg) return new Response('Not found', { status: 404 });
   const fail = (code: string) => {
     const r = NextResponse.redirect(`${cfg.loginUrl}#error=${encodeURIComponent(code)}`, 303);
@@ -25,33 +26,27 @@ export async function GET(req: NextRequest) {
   const code = q.get('code');
   if (!code || !flow?.s || q.get('state') !== flow.s) return fail('state_mismatch');
 
+  let r: Response;
   try {
-    const d = await discover(cfg.issuer);
-    const iss = q.get('iss');
-    if (iss && iss !== d.issuer) return fail('state_mismatch'); // RFC 9207 mix-up defence
-    const tr = await fetch(d.token_endpoint, {
+    r = await fetch(`${cfg.api}/auth/line`, {
       method: 'POST',
-      headers: { 'content-type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({
-        grant_type: 'authorization_code',
-        code,
-        redirect_uri: cfg.redirectUri,
-        client_id: cfg.clientId,
-        code_verifier: flow.v,
-      }),
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ code, codeVerifier: flow.v, redirectUri: cfg.redirectUri, nonce: flow.n }),
       cache: 'no-store',
+      signal: AbortSignal.timeout(15_000),
     });
-    if (!tr.ok) return fail('token_exchange');
-    const { id_token: idToken } = (await tr.json()) as { id_token?: string };
-    if (!idToken) return fail('token_exchange');
-    const who = await verifyIdToken(idToken, d, cfg.clientId, flow.n);
-    const frag = new URLSearchParams({ id_token: idToken, name: who.name, exp: String(who.exp) });
-    const res = NextResponse.redirect(`${cfg.loginUrl}#${frag.toString()}`, 303);
-    res.cookies.set(STATE_COOKIE, '', { path: `${BASE}/api/auth`, maxAge: 0 });
-    res.headers.set('Cache-Control', 'no-store');
-    res.headers.set('Referrer-Policy', 'no-referrer');
-    return res;
   } catch {
-    return fail('token_invalid');
+    return fail('provider_unavailable');
   }
+  if (!r.ok) {
+    const body = (await r.json().catch(() => ({}))) as { code?: string };
+    return fail(body.code === 'ACCOUNT_DISABLED' ? 'account_disabled' : 'token_invalid');
+  }
+  const s = (await r.json()) as { accessToken: string; expiresAt: string; user: { displayName: string | null } };
+  const frag = new URLSearchParams({ token: s.accessToken, name: s.user.displayName ?? 'ผู้ใช้ LINE', exp: s.expiresAt });
+  const res = NextResponse.redirect(`${cfg.loginUrl}#${frag.toString()}`, 303);
+  res.cookies.set(STATE_COOKIE, '', { path: `${BASE}/api/auth`, maxAge: 0 });
+  res.headers.set('Cache-Control', 'no-store');
+  res.headers.set('Referrer-Policy', 'no-referrer');
+  return res;
 }

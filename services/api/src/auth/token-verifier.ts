@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { createRemoteJWKSet, jwtVerify, JWTPayload } from 'jose';
+import { JOD_ISSUER, SessionTokens } from './session-tokens';
 
 export interface VerifiedToken {
   issuer: string;
@@ -10,8 +11,9 @@ export interface VerifiedToken {
 export const DEV_ISSUER = 'jod-dev';
 
 /**
- * Bearer token verification. Production: any OIDC provider via OIDC_ISSUER + OIDC_AUDIENCE (+ OIDC_JWKS_URL,
- * defaulting to {issuer}/.well-known/jwks.json). The provider is an open decision (docs/DECISIONS.md O3).
+ * Bearer token verification.
+ * Production: JOD's own session tokens (issuer "jod", subject = users.id), issued after LINE Login (decision O3).
+ * Optional: an external OIDC provider via OIDC_ISSUER + OIDC_AUDIENCE (+ OIDC_JWKS_URL); unused on jod.guru.
  * Development/CI: HS256 tokens signed with DEV_AUTH_SECRET and issuer "jod-dev" — refused when NODE_ENV=production.
  */
 @Injectable()
@@ -20,7 +22,7 @@ export class TokenVerifier {
   private readonly oidc?: { issuer: string; audience: string; jwks: ReturnType<typeof createRemoteJWKSet> };
   private readonly devKey?: Uint8Array;
 
-  constructor() {
+  constructor(private readonly sessions: SessionTokens) {
     const issuer = process.env.OIDC_ISSUER;
     const audience = process.env.OIDC_AUDIENCE;
     if (issuer && audience) {
@@ -38,6 +40,10 @@ export class TokenVerifier {
     let payload: JWTPayload | undefined;
     try {
       const iss = peekIssuer(token);
+      if (iss === JOD_ISSUER && this.sessions.enabled) {
+        const s = await this.sessions.verify(token);
+        return { issuer: JOD_ISSUER, subject: s.userId };
+      }
       if (iss === DEV_ISSUER && this.devKey) {
         payload = (await jwtVerify(token, this.devKey, { issuer: DEV_ISSUER, audience: 'jod-api', algorithms: ['HS256'] })).payload;
       } else if (this.oidc && iss === this.oidc.issuer) {

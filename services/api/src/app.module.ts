@@ -11,17 +11,24 @@ import { DiscoveryController } from './discovery/discovery.controller';
 import { DiscoveryService } from './discovery/discovery.service';
 import { SiteRepository } from './discovery/site.repository';
 import { HealthController } from './health/health.controller';
+import { AuthController } from './auth/auth.controller';
 import { AuthGuard } from './auth/auth.guard';
+import { LineLogin } from './auth/line-login';
+import { SessionTokens } from './auth/session-tokens';
 import { TokenVerifier } from './auth/token-verifier';
+import { UsersService } from './auth/users.service';
 import { OnboardingService } from './operator/onboarding.service';
 import { AdminController, OperatorController } from './operator/operator.controller';
 import { OperatorSitesService } from './operator/operator-sites.service';
 import { TeamService } from './operator/team.service';
 
 @Module({
-  controllers: [HealthController, DiscoveryController, ConnectController, OperatorController, AdminController],
+  controllers: [HealthController, AuthController, DiscoveryController, ConnectController, OperatorController, AdminController],
   providers: [Db, Clock, SiteRepository, DiscoveryService, IngestService, SecretResolver,
     TokenVerifier,
+    SessionTokens,
+    LineLogin,
+    UsersService,
     AuthGuard,
     OperatorSitesService,
     OnboardingService,
