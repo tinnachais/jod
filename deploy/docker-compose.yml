@@ -1,5 +1,5 @@
-# jod.guru demo stack: synthetic data, dev sign-in enabled (JOD_DEMO_MODE). Not for real operators or partners.
-# Secrets come from deploy/.env (not committed): JOD_DB_PASSWORD, DEV_AUTH_SECRET, JOD_DEV_CONNECT_SECRET, JOD_PORTAL_BASIC_AUTH.
+# jod.guru stack: synthetic seed data, operator sign-in through PSS ID only (no dev sign-in, no Basic gate).
+# Secrets come from deploy/.env (not committed): JOD_DB_PASSWORD, JOD_DEV_CONNECT_SECRET (synthetic feed).
 name: jod
 services:
   db:
@@ -24,7 +24,6 @@ services:
     environment:
       DATABASE_URL: postgres://jod:${JOD_DB_PASSWORD}@db:5432/jod
       PORT: "3000"
-      DEV_AUTH_SECRET: ${DEV_AUTH_SECRET:?}
       JOD_DEV_CONNECT_SECRET: ${JOD_DEV_CONNECT_SECRET:?}
       CORS_ORIGINS: https://jod.guru,https://www.jod.guru
       # Operator sign-in through PSS ID: the portal sends PSS ID's ID token (audience = its client id).
@@ -48,10 +47,6 @@ services:
       OIDC_ISSUER: https://id.pssgroup.app/oidc
       OIDC_CLIENT_ID: jod-operator
       JOD_PUBLIC_URL: https://jod.guru
-      DEV_AUTH_SECRET: ${DEV_AUTH_SECRET:?}
-      JOD_DEMO_MODE: "yes"
-      # "user:password" HTTP Basic gate for the whole portal (apps/operator/proxy.ts) while dev sign-in is on.
-      JOD_PORTAL_BASIC_AUTH: ${JOD_PORTAL_BASIC_AUTH:?}
     ports: ["127.0.0.1:4411:3001"]
     depends_on: [api]
 
