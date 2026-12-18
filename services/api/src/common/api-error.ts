@@ -17,6 +17,15 @@ export class ApiError extends HttpException {
   static conflict(code: string, message: string) {
     return new ApiError(HttpStatus.CONFLICT, code, message);
   }
+  static forbidden(code: string, message: string) {
+    return new ApiError(HttpStatus.FORBIDDEN, code, message);
+  }
+  static tooMany(code: string, message: string, details?: Record<string, unknown>) {
+    return new ApiError(HttpStatus.TOO_MANY_REQUESTS, code, message, details);
+  }
+  static unavailable(code: string, message: string) {
+    return new ApiError(HttpStatus.SERVICE_UNAVAILABLE, code, message);
+  }
   static unprocessable(code: string, message: string) {
     return new ApiError(HttpStatus.UNPROCESSABLE_ENTITY, code, message);
   }

@@ -6,6 +6,8 @@ export interface VerifiedToken {
   issuer: string;
   subject: string;
   name?: string;
+  /** Seconds since epoch; JOD session tokens only (checked against users.tokens_valid_after). */
+  issuedAt?: number;
 }
 
 export const DEV_ISSUER = 'jod-dev';
@@ -42,7 +44,7 @@ export class TokenVerifier {
       const iss = peekIssuer(token);
       if (iss === JOD_ISSUER && this.sessions.enabled) {
         const s = await this.sessions.verify(token);
-        return { issuer: JOD_ISSUER, subject: s.userId };
+        return { issuer: JOD_ISSUER, subject: s.userId, issuedAt: s.iat ?? 0 };
       }
       if (iss === DEV_ISSUER && this.devKey) {
         payload = (await jwtVerify(token, this.devKey, { issuer: DEV_ISSUER, audience: 'jod-api', algorithms: ['HS256'] })).payload;

@@ -44,12 +44,21 @@ export class UsersService {
     });
   }
 
-  /** Active user with server-resolved memberships; unknown or inactive users are refused. */
-  async principal(userId: string): Promise<Principal> {
+  /**
+   * Active user with server-resolved memberships; unknown or inactive users are refused. For a JOD session,
+   * `issuedAt` (seconds) must not predate users.tokens_valid_after (set when the password is reset).
+   */
+  async principal(userId: string, issuedAt?: number): Promise<Principal> {
     const user = (
-      await this.db.query<UserRow>(`SELECT id, display_name, status FROM users WHERE id::text = $1`, [userId])
+      await this.db.query<UserRow & { valid_after: number | null }>(
+        `SELECT id, display_name, status, extract(epoch FROM tokens_valid_after)::float8 AS valid_after FROM users WHERE id::text = $1`,
+        [userId],
+      )
     )[0];
     if (!user) throw ApiError.unauthorized('INVALID_TOKEN', 'Token invalid or expired');
+    if (issuedAt !== undefined && user.valid_after !== null && issuedAt < user.valid_after) {
+      throw ApiError.unauthorized('SESSION_REVOKED', 'Session ended; sign in again');
+    }
     if (user.status !== 'active') throw ApiError.unauthorized('ACCOUNT_DISABLED', 'Account is not active');
     const memberships = await this.db.query<Membership>(
       `SELECT m.id AS "memberId", m.org_id AS "orgId", o.kind AS "orgKind", o.status AS "orgStatus", m.role,

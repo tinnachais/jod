@@ -2,11 +2,14 @@
 
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { BASE, setSession } from '@/lib/api';
+import { api, ApiError, BASE, setSession } from '@/lib/api';
 import { PENDING_INVITE } from '@/lib/labels';
 
-/** "line" on jod.guru (deploy/): sign in with LINE into a JOD account. Unset locally: the seeded dev users below. */
-const LINE = process.env.NEXT_PUBLIC_SIGNIN === 'line';
+/**
+ * "password" on jod.guru (deploy/): JOD accounts — e-mail + password, mobile number verified by SMS OTP at sign-up
+ * (decision D21). Unset locally: the seeded dev users below.
+ */
+const ACCOUNTS = process.env.NEXT_PUBLIC_SIGNIN === 'password';
 
 const USERS = [
   { sub: 'dev-owner', label: 'เจ้าของลาน (ผู้ให้บริการตัวอย่าง)', note: 'แก้ไขได้ทุกลานในองค์กร' },
@@ -18,32 +21,28 @@ const USERS = [
   { sub: 'dev-newcomer', label: 'ผู้ใช้ใหม่', note: 'ยังไม่มีสิทธิ์ ใช้ทดลองรับลิงก์เชิญเข้าทีม' },
 ];
 
-const SIGNIN_ERROR: Record<string, string> = {
-  access_denied: 'ยกเลิกการเข้าสู่ระบบแล้ว',
-  expired: 'การเข้าสู่ระบบหมดเวลา กรุณาลองใหม่',
-  state_mismatch: 'การเข้าสู่ระบบไม่ถูกต้อง กรุณาลองใหม่',
-  provider_unavailable: 'ติดต่อระบบเข้าสู่ระบบไม่ได้ในขณะนี้ กรุณาลองใหม่ภายหลัง',
-  not_configured: 'ยังไม่ได้ตั้งค่าการเข้าสู่ระบบด้วย LINE (ผู้ดูแลระบบต้องใส่ LINE channel ก่อน)',
-  account_disabled: 'บัญชีนี้ถูกระงับการใช้งาน กรุณาติดต่อผู้ดูแล JOD',
-};
+interface Verification {
+  verificationId: string;
+  phoneMasked?: string;
+  resendAfterSeconds: number;
+}
+interface SessionOut {
+  accessToken: string;
+  user: { id: string; displayName: string | null };
+}
+
+type Mode = 'login' | 'register' | 'verify' | 'forgot' | 'reset';
+
+const wide = { width: '100%', justifyContent: 'center' } as const;
 
 export default function LoginPage() {
   const router = useRouter();
   const [err, setErr] = useState<string | null>(null);
 
-  // Return from LINE: the callback route puts the JOD session token in the fragment. Store it, then clear the URL.
-  useEffect(() => {
-    if (!location.hash) return;
-    const h = new URLSearchParams(location.hash.slice(1));
-    history.replaceState(null, '', location.pathname + location.search);
-    const token = h.get('token');
-    if (token) {
-      setSession({ token, label: h.get('name') ?? 'ผู้ใช้ LINE' });
-      router.replace(sessionStorage.getItem(PENDING_INVITE) ? '/invite' : '/sites');
-    } else if (h.get('error')) {
-      setErr(SIGNIN_ERROR[h.get('error')!] ?? 'เข้าสู่ระบบไม่สำเร็จ กรุณาลองใหม่');
-    }
-  }, [router]);
+  function done(s: SessionOut) {
+    setSession({ token: s.accessToken, label: s.user.displayName ?? 'ผู้ใช้ JOD' });
+    router.replace(sessionStorage.getItem(PENDING_INVITE) ? '/invite' : '/sites');
+  }
 
   async function devSignIn(sub: string, label: string) {
     setErr(null);
@@ -64,22 +63,11 @@ export default function LoginPage() {
         <span style={{ fontSize: 30, fontWeight: 800, color: 'var(--forest)' }}>จอด</span>
         <span className="chip grey">สำหรับเจ้าของลานจอด</span>
       </div>
-      {err && <div className="banner red">{err}</div>}
-      {LINE ? (
-        <>
-          <h1 style={{ fontSize: 22 }}>เข้าสู่ระบบ</h1>
-          <p className="sub">ใช้บัญชี LINE ของคุณ · ผู้ใช้ใหม่จะยังไม่มีสิทธิ์จนกว่าจะได้รับเชิญเข้าทีมหรือยืนยันองค์กร</p>
-          {/* A full navigation (not fetch): the route redirects to LINE. */}
-          <a
-            className="btn"
-            href={`${BASE}/api/auth/start`}
-            style={{ width: '100%', justifyContent: 'center', background: '#06C755', borderColor: '#06C755', color: '#fff' }}
-          >
-            เข้าสู่ระบบด้วย LINE
-          </a>
-        </>
+      {ACCOUNTS ? (
+        <Accounts onSession={done} />
       ) : (
         <>
+          {err && <div className="banner red">{err}</div>}
           <h1 style={{ fontSize: 22 }}>เข้าสู่ระบบ (โหมดพัฒนา)</h1>
           <p className="sub">เลือกผู้ใช้ตัวอย่างเพื่อทดลอง</p>
           {USERS.map((u) => (
@@ -91,5 +79,189 @@ export default function LoginPage() {
         </>
       )}
     </div>
+  );
+}
+
+function Accounts({ onSession }: { onSession: (s: SessionOut) => void }) {
+  const [mode, setMode] = useState<Mode>('login');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const [info, setInfo] = useState<string | null>(null);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [code, setCode] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [v, setV] = useState<Verification | null>(null);
+  const [wait, setWait] = useState(0);
+
+  useEffect(() => {
+    if (wait <= 0) return;
+    const t = setTimeout(() => setWait((w) => w - 1), 1000);
+    return () => clearTimeout(t);
+  }, [wait]);
+
+  function go(m: Mode) {
+    setMode(m);
+    setErr(null);
+    setInfo(null);
+    setCode('');
+  }
+  function gotCode(x: Verification, next: Mode) {
+    setV(x);
+    setWait(x.resendAfterSeconds);
+    setCode('');
+    setErr(null);
+    setInfo(null);
+    setMode(next);
+  }
+  async function run(fn: () => Promise<void>) {
+    setBusy(true);
+    setErr(null);
+    try {
+      await fn();
+    } catch (e) {
+      setErr(e instanceof ApiError ? e.message : 'เกิดข้อผิดพลาด กรุณาลองใหม่');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const login = () =>
+    run(async () => {
+      const r = await api<{ session?: SessionOut; verification?: Verification }>('/auth/login', { method: 'POST', body: { email, password } });
+      if (r.session) return onSession(r.session);
+      if (r.verification) {
+        gotCode(r.verification, 'verify');
+        setInfo('บัญชีนี้ยังยืนยันเบอร์มือถือไม่เสร็จ เราส่งรหัสใหม่ให้แล้ว');
+      }
+    });
+  const register = () =>
+    run(async () => gotCode(await api<Verification>('/auth/register', { method: 'POST', body: { email, password, displayName: name, phone } }), 'verify'));
+  const verify = () =>
+    run(async () => onSession(await api<SessionOut>('/auth/verify-phone', { method: 'POST', body: { verificationId: v!.verificationId, code } })));
+  const resend = () =>
+    run(async () => {
+      const x = await api<Verification>('/auth/otp/resend', { method: 'POST', body: { verificationId: v!.verificationId } });
+      gotCode({ ...x, phoneMasked: x.phoneMasked ?? v?.phoneMasked }, mode);
+      setInfo('ส่งรหัสใหม่แล้ว');
+    });
+  const forgot = () =>
+    run(async () => {
+      gotCode(await api<Verification>('/auth/password/forgot', { method: 'POST', body: { email } }), 'reset');
+      setInfo('ถ้ามีบัญชีของอีเมลนี้ เราได้ส่งรหัสไปที่เบอร์มือถือที่ยืนยันไว้แล้ว');
+    });
+  const reset = () =>
+    run(async () =>
+      onSession(await api<SessionOut>('/auth/password/reset', { method: 'POST', body: { verificationId: v!.verificationId, code, newPassword } })),
+    );
+
+  const submit = (fn: () => void) => (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!busy) fn();
+  };
+
+  const codeInput = (
+    <label className="f">
+      รหัส OTP 6 หลัก
+      <input
+        inputMode="numeric"
+        autoComplete="one-time-code"
+        maxLength={6}
+        value={code}
+        onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
+        autoFocus
+        required
+      />
+    </label>
+  );
+  const resendButton = (
+    <button type="button" className="btn secondary small" disabled={busy || wait > 0} onClick={resend}>
+      {wait > 0 ? `ขอรหัสใหม่ได้ใน ${wait} วินาที` : 'ส่งรหัสอีกครั้ง'}
+    </button>
+  );
+  const textLink = { background: 'none', border: 0, padding: 0, font: 'inherit', color: 'var(--forest)', textDecoration: 'underline', cursor: 'pointer' } as const;
+
+  return (
+    <>
+      {(mode === 'login' || mode === 'register') && (
+        <div className="tabs" role="tablist">
+          <button role="tab" aria-selected={mode === 'login'} onClick={() => go('login')}>เข้าสู่ระบบ</button>
+          <button role="tab" aria-selected={mode === 'register'} onClick={() => go('register')}>สมัครใช้งาน</button>
+        </div>
+      )}
+      {info && <div className="banner green">{info}</div>}
+      {err && <div className="banner red">{err}</div>}
+
+      {mode === 'login' && (
+        <form onSubmit={submit(login)}>
+          <label className="f">อีเมล<input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required /></label>
+          <label className="f">รหัสผ่าน<input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required /></label>
+          <button className="btn" style={wide} disabled={busy}>{busy ? 'กำลังเข้าสู่ระบบ…' : 'เข้าสู่ระบบ'}</button>
+          <p className="small" style={{ marginTop: 14 }}>
+            <button type="button" style={textLink} onClick={() => go('forgot')}>ลืมรหัสผ่าน?</button>
+          </p>
+        </form>
+      )}
+
+      {mode === 'register' && (
+        <form onSubmit={submit(register)}>
+          <p className="sub">สมัครฟรี · หลังสมัครจะยังไม่มีสิทธิ์จัดการลาน จนกว่าจะยื่นยืนยันองค์กรหรือได้รับเชิญเข้าทีม</p>
+          <label className="f">ชื่อ-นามสกุล<input autoComplete="name" maxLength={80} value={name} onChange={(e) => setName(e.target.value)} required /></label>
+          <label className="f">อีเมล<input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required /></label>
+          <label className="f">
+            เบอร์มือถือ (รับรหัส OTP)
+            <input type="tel" inputMode="tel" autoComplete="tel" placeholder="08x-xxx-xxxx" value={phone} onChange={(e) => setPhone(e.target.value)} required />
+          </label>
+          <label className="f">
+            รหัสผ่าน (อย่างน้อย 10 ตัว มีตัวอักษรและตัวเลข)
+            <input type="password" autoComplete="new-password" minLength={10} maxLength={128} value={password} onChange={(e) => setPassword(e.target.value)} required />
+          </label>
+          <button className="btn" style={wide} disabled={busy}>{busy ? 'กำลังส่งรหัส…' : 'สมัครและรับรหัส OTP'}</button>
+        </form>
+      )}
+
+      {mode === 'verify' && v && (
+        <form onSubmit={submit(verify)}>
+          <h1 style={{ fontSize: 22 }}>ยืนยันเบอร์มือถือ</h1>
+          <p className="sub">ใส่รหัส 6 หลักที่ส่งทาง SMS ไปที่ {v.phoneMasked ?? 'เบอร์ของคุณ'} (ใช้ได้ 5 นาที)</p>
+          {codeInput}
+          <button className="btn" style={wide} disabled={busy || code.length !== 6}>ยืนยันและเข้าสู่ระบบ</button>
+          <div className="row" style={{ gap: 8, marginTop: 14 }}>
+            {resendButton}
+            <button type="button" className="btn secondary small" onClick={() => go('register')}>แก้ไขเบอร์</button>
+          </div>
+        </form>
+      )}
+
+      {mode === 'forgot' && (
+        <form onSubmit={submit(forgot)}>
+          <h1 style={{ fontSize: 22 }}>ลืมรหัสผ่าน</h1>
+          <p className="sub">เราจะส่งรหัสทาง SMS ไปที่เบอร์มือถือที่ยืนยันไว้กับบัญชี</p>
+          <label className="f">อีเมลของบัญชี<input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required /></label>
+          <button className="btn" style={wide} disabled={busy}>ส่งรหัส</button>
+          <p className="small" style={{ marginTop: 14 }}>
+            <button type="button" style={textLink} onClick={() => go('login')}>กลับไปเข้าสู่ระบบ</button>
+          </p>
+        </form>
+      )}
+
+      {mode === 'reset' && v && (
+        <form onSubmit={submit(reset)}>
+          <h1 style={{ fontSize: 22 }}>ตั้งรหัสผ่านใหม่</h1>
+          {codeInput}
+          <label className="f">
+            รหัสผ่านใหม่ (อย่างน้อย 10 ตัว มีตัวอักษรและตัวเลข)
+            <input type="password" autoComplete="new-password" minLength={10} maxLength={128} value={newPassword} onChange={(e) => setNewPassword(e.target.value)} required />
+          </label>
+          <button className="btn" style={wide} disabled={busy || code.length !== 6}>ตั้งรหัสผ่านและเข้าสู่ระบบ</button>
+          <div className="row" style={{ gap: 8, marginTop: 14 }}>
+            {resendButton}
+            <button type="button" className="btn secondary small" onClick={() => go('login')}>ยกเลิก</button>
+          </div>
+        </form>
+      )}
+    </>
   );
 }

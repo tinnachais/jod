@@ -11,7 +11,9 @@ import { DiscoveryController } from './discovery/discovery.controller';
 import { DiscoveryService } from './discovery/discovery.service';
 import { SiteRepository } from './discovery/site.repository';
 import { HealthController } from './health/health.controller';
+import { AccountsService } from './auth/accounts.service';
 import { AuthController } from './auth/auth.controller';
+import { SmsSender } from './auth/sms';
 import { AuthGuard } from './auth/auth.guard';
 import { LineLogin } from './auth/line-login';
 import { SessionTokens } from './auth/session-tokens';
@@ -29,6 +31,8 @@ import { TeamService } from './operator/team.service';
     SessionTokens,
     LineLogin,
     UsersService,
+    AccountsService,
+    SmsSender,
     AuthGuard,
     OperatorSitesService,
     OnboardingService,

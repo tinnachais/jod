@@ -47,10 +47,10 @@ export class SessionTokens {
   }
 
   /** Returns the JOD user id, or throws when the signature, issuer, audience or expiry is wrong. */
-  async verify(token: string): Promise<{ userId: string; exp: number }> {
+  async verify(token: string): Promise<{ userId: string; exp: number; iat?: number }> {
     if (!this.key) throw new Error('sessions disabled');
     const { payload } = await jwtVerify(token, this.key, { issuer: JOD_ISSUER, audience: AUDIENCE, algorithms: ['HS256'] });
     if (!payload.sub || !payload.exp) throw new Error('missing sub/exp');
-    return { userId: payload.sub, exp: payload.exp };
+    return { userId: payload.sub, exp: payload.exp, iat: payload.iat };
   }
 }

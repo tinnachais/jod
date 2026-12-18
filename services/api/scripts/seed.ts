@@ -34,7 +34,7 @@ export const SEED = {
 };
 
 const TABLES = [
-  'org_invitations', 'outbox', 'audit_log', 'availability_latest', 'provider_events', 'source_mappings', 'integrations', 'reports', 'favorites',
+  'phone_otps', 'password_credentials', 'org_invitations', 'outbox', 'audit_log', 'availability_latest', 'provider_events', 'source_mappings', 'integrations', 'reports', 'favorites',
   'media', 'claims', 'rate_plans', 'closures', 'operation_hours', 'entrances', 'member_sites', 'site_versions', 'zones', 'sites',
   'org_members', 'organizations', 'privacy_requests', 'identities', 'users', 'idempotency_keys',
 ];

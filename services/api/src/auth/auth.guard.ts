@@ -27,7 +27,7 @@ export class AuthGuard implements CanActivate {
     const t = await this.tokens.verify(m[1]!);
     if (!t) throw ApiError.unauthorized('INVALID_TOKEN', 'Token invalid or expired');
     const userId = t.issuer === JOD_ISSUER ? t.subject : (await this.users.findOrCreate(t.issuer, t.subject, t.name)).id;
-    req.principal = await this.users.principal(userId);
+    req.principal = await this.users.principal(userId, t.issuer === JOD_ISSUER ? (t.issuedAt ?? 0) : undefined);
     return true;
   }
 }

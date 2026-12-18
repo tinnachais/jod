@@ -1,6 +1,6 @@
-# jod.guru stack: synthetic seed data; operators sign in with LINE into JOD's own accounts (no dev sign-in, no Basic gate).
-# Secrets come from deploy/.env (not committed): JOD_DB_PASSWORD, JOD_DEV_CONNECT_SECRET (synthetic feed),
-# JOD_AUTH_SECRET (signs JOD session tokens), LINE_CHANNEL_ID and LINE_CHANNEL_SECRET (LINE Login channel).
+# jod.guru stack: synthetic seed data; operators use JOD's own accounts (e-mail + password, phone verified by SMS OTP).
+# No dev sign-in, no Basic gate. Secrets come from deploy/.env (not committed): JOD_DB_PASSWORD, JOD_DEV_CONNECT_SECRET
+# (synthetic feed), JOD_AUTH_SECRET (signs sessions and OTP hashes), THAIBULKSMS_API_KEY / THAIBULKSMS_API_SECRET.
 name: jod
 services:
   db:
@@ -27,12 +27,13 @@ services:
       PORT: "3000"
       JOD_DEV_CONNECT_SECRET: ${JOD_DEV_CONNECT_SECRET:?}
       CORS_ORIGINS: https://jod.guru,https://www.jod.guru
-      # LINE_* may be empty until the channel exists: sign-in then reports "not configured".
-      # JOD accounts: LINE Login proves who someone is (POST /v1/auth/line), then the API issues its own session token.
+      # JOD accounts (/v1/auth/*): sessions signed with JOD_AUTH_SECRET; sign-up and password-reset codes go by SMS.
+      # SMS_PROVIDER: thaibulksms (needs the two keys) or log (codes written to this container's log; testing only).
       JOD_AUTH_SECRET: ${JOD_AUTH_SECRET:?}
-      LINE_CHANNEL_ID: ${LINE_CHANNEL_ID:-}
-      LINE_CHANNEL_SECRET: ${LINE_CHANNEL_SECRET:-}
-      LINE_REDIRECT_URIS: https://jod.guru/operator/api/auth/callback
+      SMS_PROVIDER: ${SMS_PROVIDER:-}
+      THAIBULKSMS_API_KEY: ${THAIBULKSMS_API_KEY:-}
+      THAIBULKSMS_API_SECRET: ${THAIBULKSMS_API_SECRET:-}
+      THAIBULKSMS_SENDER: ${THAIBULKSMS_SENDER:-}
     ports: ["127.0.0.1:4410:3000"]
     depends_on: { db: { condition: service_healthy } }
 
@@ -45,11 +46,7 @@ services:
       # `next start` re-reads next.config.ts, so the build-time basePath must be set at runtime too.
       NEXT_PUBLIC_BASE_PATH: /operator
       NEXT_PUBLIC_JOD_API: https://jod.guru/v1
-      NEXT_PUBLIC_SIGNIN: line
-      # LINE Login: this container redirects to LINE and hands the code to the API (which holds the channel secret).
-      LINE_CHANNEL_ID: ${LINE_CHANNEL_ID:-}
-      JOD_PUBLIC_URL: https://jod.guru
-      JOD_API_INTERNAL: http://api:3000/v1
+      NEXT_PUBLIC_SIGNIN: password
     ports: ["127.0.0.1:4411:3001"]
     depends_on: [api]
 
